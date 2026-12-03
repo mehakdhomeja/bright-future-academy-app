@@ -1,61 +1,79 @@
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { GraduationCap, LayoutDashboard, LogOut, UserCircle } from "lucide-react";
+
+import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import {
+  GraduationCap, Menu, X, LayoutDashboard,
+  LogOut, UserCircle, ChevronDown
+} from "lucide-react";
+
+import { getStoredUser, clearAuthSession } from "../api";
 import { ACADEMY } from "../config";
-import { clearAuthSession, getStoredUser } from "../api";
 
 export default function Navbar() {
-  useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const user = getStoredUser();
 
+  const closeMenu = () => setMenuOpen(false);
+
   const logout = () => {
     clearAuthSession();
+    closeMenu();
     navigate("/");
   };
 
+  const dashboardLink = user?.role === "admin" ? "/admin" : "/dashboard";
+
   return (
-    <header className="navbar">
-      <div className="nav-inner">
-        <Link to="/" className="brand">
-          <span className="brand-icon">
-            <GraduationCap size={20} />
+    <header className="bfa-navbar">
+      <div className="bfa-nav-inner">
+
+        <Link to="/" className="bfa-brand" onClick={closeMenu}>
+          <span className="bfa-brand-mark">
+            <GraduationCap size={25} />
           </span>
-          <span>{ACADEMY.name}</span>
+
+          <span className="bfa-brand-copy">
+            <strong>{ACADEMY.name}</strong>
+            <small>LEARN • GROW • ACHIEVE</small>
+          </span>
         </Link>
 
-        <nav className="nav-links">
-          <NavLink to="/" end className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
-            Home
-          </NavLink>
-          <NavLink to="/courses" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
-            Courses
-          </NavLink>
-          <NavLink to="/contact" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
-            Contact
-          </NavLink>
+        <button
+          className="bfa-mobile-toggle"
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label="Toggle navigation"
+          aria-expanded={menuOpen}
+        >
+          {menuOpen ? <X /> : <Menu />}
+        </button>
+
+        <nav className={`bfa-nav-links ${menuOpen ? "bfa-nav-open" : ""}`}>
+          <NavLink to="/" end onClick={closeMenu}>Home</NavLink>
+          <NavLink to="/courses" onClick={closeMenu}>Courses</NavLink>
+          <NavLink to="/contact" onClick={closeMenu}>Contact</NavLink>
 
           {user ? (
             <>
-              <NavLink
-                to={user.role === "admin" ? "/admin" : "/dashboard"}
-                className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
-              >
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <LayoutDashboard size={16} />
-                  {user.role === "admin" ? "Admin Dashboard" : "Student Dashboard"}
-                </span>
-              </NavLink>
-              <button onClick={logout} className="btn btn-secondary btn-sm">
-                <LogOut size={15} /> Logout
+              <Link to={dashboardLink} className="bfa-nav-dashboard" onClick={closeMenu}>
+                <LayoutDashboard size={16} />
+                Dashboard
+              </Link>
+
+              <button className="bfa-nav-login" onClick={logout}>
+                <LogOut size={16} />
+                Logout
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" className="btn btn-secondary btn-sm">
-                <UserCircle size={16} /> Sign In
+              <Link to="/login" className="bfa-nav-login" onClick={closeMenu}>
+                <UserCircle size={17} />
+                Sign In
               </Link>
-              <Link to="/register" className="btn btn-sm">
-                Get Started
+
+              <Link to="/register" className="bfa-nav-register" onClick={closeMenu}>
+                Get Started <ChevronDown size={15} />
               </Link>
             </>
           )}

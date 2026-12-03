@@ -1,0 +1,10 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" rx="48" fill="#101D35"/>
+  <path d="M120 35 25 83l95 48 95-48-95-48Z" fill="#C7A66A"/>
+  <path d="M65 108v40c0 22 25 39 55 39s55-17 55-39v-40l-55 28-55-28Z" fill="#FFFFFF"/>
+  <path d="M205 91v53" stroke="#C7A66A" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="205" cy="153" r="9" fill="#C7A66A"/>
+  <path d="M120 35v18" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <text x="120" y="220" text-anchor="middle" font-size="16" font-family="Arial" font-weight="bold" fill="#C7A66A">BFA</text>
+</svg>
