@@ -1,7 +1,7 @@
 
 const API =
   import.meta.env.VITE_API_URL ||
-  "https://bright-future-academy-app-server-wp5k-a0f49qalh-mehak-06a1.vercel.app";
+  "https://bright-future-academy-app-u7cu.vercel.app";
 
 export async function api(path, options = {}) {
   const token = localStorage.getItem("token");
