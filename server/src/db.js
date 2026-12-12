@@ -1,20 +1,82 @@
+
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import dotenv from "dotenv";
-import { User, Teacher, Course, Enrollment, Bookmark, Review } from "./models/schemas.js";
+import path from "path";
+import { fileURLToPath } from "url";
 
-dotenv.config();
+import {
+  User,
+  Teacher,
+  Course,
+  Enrollment,
+  Bookmark,
+  Review,
+} from "./models/schemas.js";
 
-const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/academy_db";
+/* ---------- Environment Configuration ---------- */
 
-export async function connectDatabase() {
-  await mongoose.connect(MONGODB_URI);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-  // Seed default Admin & Demo Student if empty
+dotenv.config({
+  path: path.resolve(__dirname, "../.env"),
+});
+
+const MONGODB_URI = process.env.MONGODB_URI;
+
+let connectionPromise = null;
+let seedPromise = null;
+
+/* ---------- MongoDB Connection ---------- */
+
+async function connectMongoDB() {
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
+
+  if (!MONGODB_URI) {
+    throw new Error(
+      "MONGODB_URI is missing. Check server/.env"
+    );
+  }
+
+  if (!MONGODB_URI.startsWith("mongodb+srv://")) {
+    throw new Error(
+      "Invalid MongoDB Atlas URI. Expected mongodb+srv://"
+    );
+  }
+
+  if (!connectionPromise) {
+    connectionPromise = mongoose
+      .connect(MONGODB_URI, {
+        serverSelectionTimeoutMS: 10000,
+      })
+      .catch((error) => {
+        connectionPromise = null;
+        throw error;
+      });
+  }
+
+  await connectionPromise;
+
+  console.log("MongoDB Atlas connected successfully.");
+}
+
+/* ---------- Seed Database ---------- */
+
+async function seedDatabase() {
+  /* ---------- Seed Admin & Demo Student ---------- */
+
   const userCount = await User.countDocuments();
+
   if (userCount === 0) {
-    const adminEmail = process.env.ADMIN_EMAIL || "admin@brightfuture.edu";
-    const adminPass = process.env.ADMIN_PASS || "admin123";
+    const adminEmail =
+      process.env.ADMIN_EMAIL || "admin@brightfuture.edu";
+
+    const adminPass =
+      process.env.ADMIN_PASS || "admin123";
+
     const adminHash = await bcrypt.hash(adminPass, 10);
     const studentHash = await bcrypt.hash("student123", 10);
 
@@ -36,10 +98,14 @@ export async function connectDatabase() {
         bio: "Computer Science undergraduate passionate about full-stack engineering.",
       },
     ]);
+
+    console.log("Admin and demo student created.");
   }
 
-  // Seed Teachers if empty
+  /* ---------- Seed Teachers ---------- */
+
   const teacherCount = await Teacher.countDocuments();
+
   if (teacherCount === 0) {
     await Teacher.insertMany([
       {
@@ -75,10 +141,14 @@ export async function connectDatabase() {
         avatar_color: "#b45309",
       },
     ]);
+
+    console.log("Teachers created.");
   }
 
-  // Seed Courses if empty
+  /* ---------- Seed Courses ---------- */
+
   const courseCount = await Course.countDocuments();
+
   if (courseCount === 0) {
     const createdCourses = await Course.insertMany([
       {
@@ -192,7 +262,14 @@ export async function connectDatabase() {
       },
     ]);
 
-    const demoStudent = await User.findOne({ email: "student@brightfuture.edu" });
+    console.log("Courses created.");
+
+    /* ---------- Demo Student Data ---------- */
+
+    const demoStudent = await User.findOne({
+      email: "student@brightfuture.edu",
+    });
+
     if (demoStudent && createdCourses.length >= 2) {
       await Enrollment.create([
         {
@@ -227,8 +304,28 @@ export async function connectDatabase() {
         user_id: demoStudent._id,
         user_name: demoStudent.name,
         rating: 5,
-        comment: "Very well-structured curriculum with practical MongoDB and React labs!",
+        comment:
+          "Very well-structured curriculum with practical MongoDB and React labs!",
       });
+
+      console.log("Demo student data created.");
     }
   }
+}
+
+/* ---------- Main Database Function ---------- */
+
+export async function connectDatabase() {
+  await connectMongoDB();
+
+  if (!seedPromise) {
+    seedPromise = seedDatabase().catch((error) => {
+      seedPromise = null;
+      throw error;
+    });
+  }
+
+  await seedPromise;
+
+  return mongoose.connection;
 }
